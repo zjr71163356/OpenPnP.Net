@@ -131,6 +131,9 @@ public sealed class SwitchableDriver : IDriver
     public Task MoveToAsync(Location target, double speedFactor = 1.0, CancellationToken ct = default) =>
         _inner.MoveToAsync(target, speedFactor, ct);
 
+    public Task WaitForCompletionAsync(CancellationToken ct = default) =>
+        _inner.WaitForCompletionAsync(ct);
+
     public Task EmergencyStopAsync() =>
         _inner.EmergencyStopAsync();
 

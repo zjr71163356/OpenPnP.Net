@@ -35,6 +35,11 @@ public interface IDriver : IAsyncDisposable
     Task MoveToAsync(Location target, double speedFactor = 1.0, CancellationToken ct = default);
 
     /// <summary>
+    /// 等待下位机规划缓冲区全部物理运动执行完毕（G-code 驱动下发 M400，避免运动中拍糊或空中开气阀）。
+    /// </summary>
+    Task WaitForCompletionAsync(CancellationToken ct = default);
+
+    /// <summary>
     /// 急停高优先级旁路：立即取消排队与执行中的运动并断能。
     /// </summary>
     Task EmergencyStopAsync();

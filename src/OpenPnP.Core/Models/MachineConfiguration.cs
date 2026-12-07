@@ -32,6 +32,7 @@ public sealed class MachineConfiguration
     public CameraConfig TopCamera { get; set; } = new();
     public GcodeDriverConfig GcodeDriver { get; set; } = new();
     public AxisTransformConfig AxisTransform { get; set; } = new();
+    public CalibrationConfig Calibration { get; set; } = new();
     public List<FeederConfig> Feeders { get; set; } = [];
     public List<Package> Packages { get; set; } = [];
     public List<Part> Parts { get; set; } = [];

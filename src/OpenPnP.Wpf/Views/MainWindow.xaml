@@ -445,7 +445,65 @@
                 </DockPanel>
             </TabItem>
 
-            <!-- Tab 6: Issues & Solutions 诊断 -->
+            <!-- Tab 6: 物理标定闭环 (HeadOffset / UnitsPerPixel / Runout / 棋盘格畸变) -->
+            <TabItem Header="物理标定闭环 (Calibration)">
+                <Grid Background="#0D1117" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="330" />
+                    </Grid.ColumnDefinitions>
+
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding CalibrationSummary}" Foreground="#79C0FF" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Content="① 像素当量双步自动标定" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CalibrateUnitsPerPixelCommand}" />
+                                <Button Margin="8,0,0,0" Content="② 12角度 Runout 圆拟合校准" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding CalibrateNozzleRunoutCommand}" />
+                                <Button Margin="8,0,0,0" Content="③ 棋盘格镜头畸变标定" Command="{Binding CalibrateLensDistortionCommand}" />
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding RunoutStatusText}" Foreground="#56D364" FontFamily="Consolas" FontSize="11" Margin="0,0,0,8" />
+
+                            <UniformGrid Columns="5" Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="Nozzle Offset X" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding CalNozzleOffsetX}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="Nozzle Offset Y" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding CalNozzleOffsetY}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="BottomCam X" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding CalBottomCamX}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="BottomCam Y" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding CalBottomCamY}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Safe Z (mm)" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding CalSafeZMm}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="1. 记录当前吸嘴压印点" Command="{Binding RecordNozzleStampCommand}" />
+                                <Button Margin="6,0,0,0" Content="2. 相机对准后计算偏心" Command="{Binding RecordCameraCenterAndSolveOffsetCommand}" />
+                                <Button Margin="6,0,0,0" Content="应用标定参数" Command="{Binding ApplyCalibrationSettingsCommand}" />
+                                <Button Margin="6,0,0,0" Content="移吸嘴至下视相机" Command="{Binding MoveToBottomCameraCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Column="1" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="4">
+                        <Image Source="{Binding CalibrationPreviewImage}" Stretch="Uniform" />
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 7: Issues & Solutions 诊断 -->
             <TabItem Header="自诊断 (Issues &amp; Solutions)">
                 <DockPanel Background="#0D1117">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">

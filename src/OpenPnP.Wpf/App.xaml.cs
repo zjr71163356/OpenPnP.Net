@@ -12,6 +12,7 @@ using OpenPnP.Motion.Machine;
 using OpenPnP.Persistence;
 using OpenPnP.Scripting;
 using OpenPnP.Vision.Alignment;
+using OpenPnP.Vision.Calibration;
 using OpenPnP.Vision.Cameras;
 using OpenPnP.Wpf.Services;
 using OpenPnP.Wpf.ViewModels;
@@ -49,6 +50,7 @@ public partial class App : Application
             }
             config.GcodeDriver ??= new GcodeDriverConfig();
             config.AxisTransform ??= new AxisTransformConfig();
+            config.Calibration ??= new CalibrationConfig();
 
             var services = new ServiceCollection();
             services.AddSingleton<IConfigurationStore>(configStore);
@@ -70,6 +72,7 @@ public partial class App : Application
             // 视觉、供料、排程、作业状态机（带 WPF 异步恢复弹窗）、导入、诊断与 Roslyn 脚本引擎
             services.AddSingleton<FiducialLocator>();
             services.AddSingleton<BottomVisionAligner>();
+            services.AddSingleton<PhysicalCalibrationService>();
             services.AddSingleton(sp => new FeederRegistry(config.Feeders));
             services.AddSingleton<TspJobPlanner>();
             services.AddSingleton<IJobErrorHandler, WpfJobErrorHandler>();

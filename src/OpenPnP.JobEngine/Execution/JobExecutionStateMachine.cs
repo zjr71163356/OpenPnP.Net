@@ -208,23 +208,30 @@ public sealed class JobExecutionStateMachine
                         var placement = item.Placement;
                         var feeder = item.Feeder;
 
-                        // (a) 进料并取料
+                        // (a) 进料并取料（自动应用 NozzleHeadOffsets + Runout + SafeZ + M400）
                         Report(JobExecutionState.Picking, completed, total, placement.Id,
                             $"Feeding {feeder.Name} & picking {placement.PartId}...");
                         await feeder.FeedAsync(nozzle, ct).ConfigureAwait(false);
                         var pickLoc = feeder.PickLocation;
-                        await _machine.MoveToAsync(pickLoc.Derive(z: 0), speedFactor, ct).ConfigureAwait(false);
-                        await _machine.MoveToAsync(pickLoc, speedFactor, ct).ConfigureAwait(false);
+                        await _machine.MoveNozzleToAsync(pickLoc, speedFactor, moveToSafeZFirst: true, ct).ConfigureAwait(false);
                         await nozzle.PickAsync(ct).ConfigureAwait(false);
-                        await _machine.MoveToAsync(pickLoc.Derive(z: 0), speedFactor, ct).ConfigureAwait(false);
+                        await _machine.MoveNozzleToAsync(pickLoc.Derive(z: _config.Calibration.SafeZMm), speedFactor, moveToSafeZFirst: false, ct).ConfigureAwait(false);
                         placement.Status = "Picked";
 
-                        // (b) 底部视觉对中补偿
-                        double compX = 0, compY = 0, compRot = 0;
+                        // (b) 底部视觉对中：真实移动吸嘴至固定下视相机坐标 -> M400 稳像 -> 旋转耦合偏移补偿
+                        BottomVisionResult? alignRes = null;
+                        double captureAngleDeg = 0.0;
                         if (enableBottomVision)
                         {
+                            var bottomCamLoc = _config.Calibration.BottomCameraLocation.Derive(z: _config.Calibration.SafeZMm, rotation: captureAngleDeg);
                             Report(JobExecutionState.BottomVisionAlign, completed, total, placement.Id,
-                                $"Running OpenCV bottom vision for {placement.Id}...");
+                                $"Moving nozzle to BottomCamera ({bottomCamLoc.X:F1}, {bottomCamLoc.Y:F1}) for {placement.Id}...");
+
+                            await _machine.MoveNozzleToAsync(bottomCamLoc, speedFactor, moveToSafeZFirst: true, ct).ConfigureAwait(false);
+                            if (_config.Calibration.CameraSettlingTimeMs > 0)
+                            {
+                                await Task.Delay(_config.Calibration.CameraSettlingTimeMs, ct).ConfigureAwait(false);
+                            }
 
                             var part = _config.Parts.FirstOrDefault(x => x.Id == placement.PartId);
                             var pkg = _config.Packages.FirstOrDefault(x => x.Id == part?.PackageId)
@@ -236,31 +243,29 @@ public sealed class JobExecutionStateMachine
                             double simAng = (_rng.NextDouble() - 0.5) * 8.0;
 
                             var bottomFrame = _bottomVision.RenderSimulatedBottomFrame(pkg, simDx, simDy, simAng);
-                            var alignRes = _bottomVision.AlignFromFrame(bottomFrame);
+                            alignRes = _bottomVision.AlignFromFrame(bottomFrame);
                             if (!alignRes.Success)
                             {
                                 throw new InvalidOperationException($"Bottom vision failed for {placement.Id}: {alignRes.Message}");
                             }
 
-                            compX = -alignRes.OffsetXMm;
-                            compY = -alignRes.OffsetYMm;
-                            compRot = -alignRes.AngleErrorDeg;
                             placement.Status = "Aligned";
-                            Log($"[BottomVision] {placement.Id}: {alignRes.Message}");
+                            Log($"[BottomVision] {placement.Id} @ BottomCam({bottomCamLoc.X:F1},{bottomCamLoc.Y:F1}): {alignRes.Message}");
                             Report(JobExecutionState.BottomVisionAlign, completed, total, placement.Id,
                                 alignRes.Message, alignRes.DebugFrame);
                         }
 
-                        // (c) 应用 BoardTransform + 底部对中补偿并贴放
+                        // (c) 应用 BoardTransform + 旋转耦合底部对中补偿 + NozzleHeadOffsets/Runout 并贴放
                         var boardCorrected = LastBoardTransform.Apply(placement.Location);
-                        var finalPlaceLoc = boardCorrected.Add(dx: compX, dy: compY, dRotation: compRot);
+                        var finalPlaceLoc = alignRes is not null
+                            ? BottomVisionAligner.ComputeCompensatedPlacementLocation(boardCorrected, alignRes, captureAngleDeg)
+                            : boardCorrected;
 
                         Report(JobExecutionState.Placing, completed, total, placement.Id,
                             $"Placing {placement.Id} at {finalPlaceLoc}...");
-                        await _machine.MoveToAsync(finalPlaceLoc.Derive(z: 0), speedFactor, ct).ConfigureAwait(false);
-                        await _machine.MoveToAsync(finalPlaceLoc, speedFactor, ct).ConfigureAwait(false);
+                        await _machine.MoveNozzleToAsync(finalPlaceLoc, speedFactor, moveToSafeZFirst: true, ct).ConfigureAwait(false);
                         await nozzle.PlaceAsync(ct).ConfigureAwait(false);
-                        await _machine.MoveToAsync(finalPlaceLoc.Derive(z: 0), speedFactor, ct).ConfigureAwait(false);
+                        await _machine.MoveNozzleToAsync(finalPlaceLoc.Derive(z: _config.Calibration.SafeZMm), speedFactor, moveToSafeZFirst: false, ct).ConfigureAwait(false);
 
                         placement.Status = "Placed";
                         completed++;

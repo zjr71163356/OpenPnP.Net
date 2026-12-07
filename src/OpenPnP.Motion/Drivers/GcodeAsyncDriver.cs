@@ -262,6 +262,12 @@ public sealed class GcodeAsyncDriver : IDriver
         return await tcs.Task.ConfigureAwait(false);
     }
 
+    public async Task WaitForCompletionAsync(CancellationToken ct = default)
+    {
+        EnsureEnabled();
+        await SendCommandAsync("M400", ct).ConfigureAwait(false);
+    }
+
     public async Task EmergencyStopAsync()
     {
         lock (_stateLock)

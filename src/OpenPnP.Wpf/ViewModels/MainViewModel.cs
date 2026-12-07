@@ -15,6 +15,7 @@ using OpenPnP.Motion.Drivers;
 using OpenPnP.Persistence;
 using OpenPnP.Scripting;
 using OpenPnP.Vision.Alignment;
+using OpenPnP.Vision.Calibration;
 using OpenPnP.Vision.Cameras;
 using OpenPnP.Vision.Pipeline;
 using OpenPnP.Wpf.Mvvm;
@@ -99,6 +100,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly BoardImportService _importService;
     private readonly DiagnosticsEngine _diagnosticsEngine;
     private readonly RoslynScriptEngine _scriptEngine;
+    private readonly PhysicalCalibrationService _calibrationService;
 
     private Location _currentLocation;
     private MachineState _machineState;
@@ -152,6 +154,17 @@ public sealed class MainViewModel : ObservableObject
     private string _scriptOutput = "点击「▶ 运行脚本」实时编译执行上方 C# 代码（支持 Machine / Feeders / MoveTo / Log）";
     private bool _isScriptRunning;
     private CancellationTokenSource? _scriptCts;
+
+    // 物理标定闭环 UI 状态
+    private double _calNozzleOffsetX;
+    private double _calNozzleOffsetY;
+    private double _calBottomCamX;
+    private double _calBottomCamY;
+    private double _calSafeZMm;
+    private Location? _recordedStampLoc;
+    private Location? _recordedCamCenterLoc;
+    private string _calibrationSummary = "支持：像素当量双步标定 / 吸嘴偏心 HeadOffset / 12角度 Runout 圆拟合 / 棋盘格畸变标定";
+    private BitmapSource? _calibrationPreviewImage;
 
     private string _statusMessage = "Ready (Simulation Mode)";
 
@@ -442,6 +455,17 @@ public sealed class MainViewModel : ObservableObject
 
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
 
+    public double CalNozzleOffsetX { get => _calNozzleOffsetX; set => SetProperty(ref _calNozzleOffsetX, value); }
+    public double CalNozzleOffsetY { get => _calNozzleOffsetY; set => SetProperty(ref _calNozzleOffsetY, value); }
+    public double CalBottomCamX { get => _calBottomCamX; set => SetProperty(ref _calBottomCamX, value); }
+    public double CalBottomCamY { get => _calBottomCamY; set => SetProperty(ref _calBottomCamY, value); }
+    public double CalSafeZMm { get => _calSafeZMm; set => SetProperty(ref _calSafeZMm, value); }
+    public string CalibrationSummary { get => _calibrationSummary; private set => SetProperty(ref _calibrationSummary, value); }
+    public BitmapSource? CalibrationPreviewImage { get => _calibrationPreviewImage; private set => SetProperty(ref _calibrationPreviewImage, value); }
+    public string RunoutStatusText => _configuration.Calibration.NozzleRunout.IsCalibrated
+        ? $"Runout 已标定: Center=({_configuration.Calibration.NozzleRunout.CenterOffsetXMm:F3}, {_configuration.Calibration.NozzleRunout.CenterOffsetYMm:F3})mm, R={_configuration.Calibration.NozzleRunout.RadiusMm:F3}mm, MaxErr={_configuration.Calibration.NozzleRunout.MaxResidualMm:F4}mm"
+        : "Runout 尚未标定（点击右侧按钮运行 12 角度 360° 最小二乘圆拟合）";
+
     public AsyncRelayCommand ToggleEnableCommand { get; }
     public AsyncRelayCommand HomeCommand { get; }
     public AsyncRelayCommand EmergencyStopCommand { get; }
@@ -477,6 +501,13 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand ResetAllFeedersCommand { get; }
     public RelayCommand ScanDiagnosticsCommand { get; }
     public AsyncRelayCommand FixSelectedIssueCommand { get; }
+    public AsyncRelayCommand CalibrateUnitsPerPixelCommand { get; }
+    public RelayCommand RecordNozzleStampCommand { get; }
+    public RelayCommand RecordCameraCenterAndSolveOffsetCommand { get; }
+    public RelayCommand ApplyCalibrationSettingsCommand { get; }
+    public AsyncRelayCommand MoveToBottomCameraCommand { get; }
+    public AsyncRelayCommand CalibrateNozzleRunoutCommand { get; }
+    public AsyncRelayCommand CalibrateLensDistortionCommand { get; }
     public AsyncRelayCommand SaveConfigCommand { get; }
 
     public MainViewModel(
@@ -492,7 +523,8 @@ public sealed class MainViewModel : ObservableObject
         JobExecutionStateMachine jobEngine,
         BoardImportService importService,
         DiagnosticsEngine diagnosticsEngine,
-        RoslynScriptEngine scriptEngine)
+        RoslynScriptEngine scriptEngine,
+        PhysicalCalibrationService calibrationService)
     {
         _machine = machine;
         _switchableDriver = switchableDriver;
@@ -507,6 +539,13 @@ public sealed class MainViewModel : ObservableObject
         _importService = importService;
         _diagnosticsEngine = diagnosticsEngine;
         _scriptEngine = scriptEngine;
+        _calibrationService = calibrationService;
+
+        _calNozzleOffsetX = _configuration.Calibration.NozzleHeadOffsets.X;
+        _calNozzleOffsetY = _configuration.Calibration.NozzleHeadOffsets.Y;
+        _calBottomCamX = _configuration.Calibration.BottomCameraLocation.X;
+        _calBottomCamY = _configuration.Calibration.BottomCameraLocation.Y;
+        _calSafeZMm = _configuration.Calibration.SafeZMm;
 
         Placements = new ObservableCollection<Placement>(_configuration.DemoBoard.Placements);
         ScriptPresets = RoslynScriptEngine.GetBuiltInPresets();
@@ -589,6 +628,14 @@ public sealed class MainViewModel : ObservableObject
             FixSelectedIssueAsync,
             () => SelectedIssue is not null && SelectedIssue.Source.Solutions.Count > 0,
             HandleError);
+
+        CalibrateUnitsPerPixelCommand = new AsyncRelayCommand(CalibrateUnitsPerPixelAsync, () => IsEnabled && !IsJobRunning, HandleError);
+        RecordNozzleStampCommand = new RelayCommand(RecordNozzleStampLocation);
+        RecordCameraCenterAndSolveOffsetCommand = new RelayCommand(RecordCameraCenterAndSolveOffset);
+        ApplyCalibrationSettingsCommand = new RelayCommand(ApplyCalibrationSettings);
+        MoveToBottomCameraCommand = new AsyncRelayCommand(MoveToBottomCameraAsync, () => IsEnabled && !IsJobRunning, HandleError);
+        CalibrateNozzleRunoutCommand = new AsyncRelayCommand(CalibrateNozzleRunoutAsync, () => IsEnabled && !IsJobRunning, HandleError);
+        CalibrateLensDistortionCommand = new AsyncRelayCommand(CalibrateLensDistortionAsync, () => !IsJobRunning, HandleError);
 
         SaveConfigCommand = new AsyncRelayCommand(SaveConfigAsync, onError: HandleError);
 
@@ -999,10 +1046,91 @@ public sealed class MainViewModel : ObservableObject
         StatusMessage = $"Arrived at {SelectedPlacement.Id}";
     }
 
+    private async Task CalibrateUnitsPerPixelAsync()
+    {
+        var fid = _configuration.DemoBoard.Placements.FirstOrDefault(p => p.Type == PlacementType.Fiducial);
+        var refLoc = fid?.Location ?? CurrentLocation;
+        StatusMessage = "正在执行像素当量双步标定（移动 2mm 测 Mark 点像素位移）...";
+        var res = await _calibrationService.CalibrateUnitsPerPixelAsync(_machine, _configuration, refLoc, stepXMm: 2.0, stepYMm: 0.0, speedFactor: SpeedFactor);
+        CalibrationSummary = res.Summary;
+        StatusMessage = res.Summary;
+        AddLog($"[Calibration] {res.Summary}");
+    }
+
+    private void RecordNozzleStampLocation()
+    {
+        _recordedStampLoc = CurrentLocation;
+        CalibrationSummary = $"[Step 1/2] 已记录吸嘴压印坐标: {_recordedStampLoc}。请移动顶视相机对准压印中心后点「计算并应用偏心」。";
+        AddLog($"[Calibration] Recorded Nozzle stamp location: {_recordedStampLoc}");
+    }
+
+    private void RecordCameraCenterAndSolveOffset()
+    {
+        if (_recordedStampLoc is null)
+        {
+            CalibrationSummary = "请先点击「1. 记录当前吸嘴压印坐标」。";
+            return;
+        }
+        _recordedCamCenterLoc = CurrentLocation;
+        var offset = PhysicalCalibrationService.ComputeAndApplyNozzleHeadOffset(_configuration, _recordedStampLoc.Value, _recordedCamCenterLoc.Value);
+        CalNozzleOffsetX = offset.X;
+        CalNozzleOffsetY = offset.Y;
+        CalibrationSummary = $"[HeadOffset OK] 已解算并应用吸嘴相对相机偏心: ({offset.X:F3}, {offset.Y:F3}) mm";
+        AddLog($"[Calibration] {CalibrationSummary}");
+    }
+
+    private void ApplyCalibrationSettings()
+    {
+        _configuration.Calibration.NozzleHeadOffsets = new Location(CalNozzleOffsetX, CalNozzleOffsetY, 0, 0);
+        _configuration.Calibration.BottomCameraLocation = new Location(CalBottomCamX, CalBottomCamY, 0, 0);
+        _configuration.Calibration.SafeZMm = CalSafeZMm;
+        CalibrationSummary = $"已应用标定参数：HeadOffset=({CalNozzleOffsetX:F3},{CalNozzleOffsetY:F3}), BottomCam=({CalBottomCamX:F1},{CalBottomCamY:F1}), SafeZ={CalSafeZMm:F1}mm";
+        AddLog($"[Calibration] {CalibrationSummary}");
+    }
+
+    private async Task MoveToBottomCameraAsync()
+    {
+        ApplyCalibrationSettings();
+        var target = _configuration.Calibration.BottomCameraLocation.Derive(z: _configuration.Calibration.SafeZMm);
+        await _machine.MoveNozzleToAsync(target, SpeedFactor, moveToSafeZFirst: true);
+        StatusMessage = $"已移动吸嘴至固定下视相机上方 ({target.X:F1}, {target.Y:F1})";
+    }
+
+    private async Task CalibrateNozzleRunoutAsync()
+    {
+        ApplyCalibrationSettings();
+        StatusMessage = "正在执行 12 角度 (0°~330°) 吸嘴旋转偏心 Runout 最小二乘圆拟合...";
+        var res = await _calibrationService.CalibrateNozzleRunoutAsync(_machine, _configuration, sampleCount: 12, speedFactor: SpeedFactor);
+        CalibrationPreviewImage = CreateBitmapSource(res.VisualizationFrame);
+        CalibrationSummary = res.Summary;
+        StatusMessage = res.Summary;
+        OnPropertyChanged(nameof(RunoutStatusText));
+        AddLog($"[Calibration] {res.Summary}");
+    }
+
+    private Task CalibrateLensDistortionAsync()
+    {
+        StatusMessage = "正在执行 6 视角棋盘格张氏标定 (OpenCV CalibrateCamera)...";
+        var views = PhysicalCalibrationService.GenerateSyntheticChessboardViews(new OpenCvSharp.Size(7, 5), viewCount: 6);
+        try
+        {
+            var res = PhysicalCalibrationService.CalibrateLensDistortion(views, new OpenCvSharp.Size(7, 5), squareSizeMm: 2.0f, _configuration);
+            CalibrationSummary = res.Summary;
+            StatusMessage = res.Summary;
+            AddLog($"[Calibration] {res.Summary}");
+        }
+        finally
+        {
+            foreach (var v in views) v.Dispose();
+        }
+        return Task.CompletedTask;
+    }
+
     private async Task SaveConfigAsync()
     {
         _configuration.DefaultSpeedFactor = SpeedFactor;
         ApplyAxisTransform();
+        ApplyCalibrationSettings();
         await _configStore.SaveAsync(_configuration);
         AddLog($"Configuration saved to {_configStore.ConfigFilePath}");
         StatusMessage = "配置已原子保存";
@@ -1122,6 +1250,10 @@ public sealed class MainViewModel : ObservableObject
         MoveToSelectedFeederCommand?.NotifyCanExecuteChanged();
         DepleteSelectedFeederCommand?.NotifyCanExecuteChanged();
         FixSelectedIssueCommand?.NotifyCanExecuteChanged();
+        CalibrateUnitsPerPixelCommand?.NotifyCanExecuteChanged();
+        MoveToBottomCameraCommand?.NotifyCanExecuteChanged();
+        CalibrateNozzleRunoutCommand?.NotifyCanExecuteChanged();
+        CalibrateLensDistortionCommand?.NotifyCanExecuteChanged();
     }
 
     private static BitmapSource CreateBitmapSource(CameraFrame frame)

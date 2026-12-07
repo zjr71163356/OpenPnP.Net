@@ -61,6 +61,17 @@ public interface IMachine : IAsyncDisposable
     Task SetEnabledAsync(bool enabled, CancellationToken ct = default);
     Task HomeAsync(CancellationToken ct = default);
     Task MoveToAsync(Location target, double speedFactor = 1.0, CancellationToken ct = default);
+
+    /// <summary>
+    /// 移动顶视相机对准指定世界坐标（自动减去 TopCameraHeadOffsets，并在水平移动前提升至 SafeZ）。
+    /// </summary>
+    Task MoveCameraToAsync(Location worldTarget, double speedFactor = 1.0, CancellationToken ct = default);
+
+    /// <summary>
+    /// 移动吸嘴对准指定世界坐标（自动减去 NozzleHeadOffsets 与当前角度的 Runout 偏心补偿）。
+    /// </summary>
+    Task MoveNozzleToAsync(Location worldTarget, double speedFactor = 1.0, bool moveToSafeZFirst = false, CancellationToken ct = default);
+
     Task JogAsync(double dx = 0, double dy = 0, double dz = 0, double dc = 0, double speedFactor = 1.0, CancellationToken ct = default);
     Task EmergencyStopAsync();
 }

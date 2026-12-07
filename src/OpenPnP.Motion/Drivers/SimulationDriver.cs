@@ -128,6 +128,8 @@ public sealed class SimulationDriver : IDriver
         return EnqueueAsync(MotionCommandKind.MoveTo, mm, Math.Clamp(speedFactor, 0.05, 5.0), ct);
     }
 
+    public Task WaitForCompletionAsync(CancellationToken ct = default) => Task.CompletedTask;
+
     public Task EmergencyStopAsync()
     {
         lock (_stateLock)

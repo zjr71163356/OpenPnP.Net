@@ -88,4 +88,29 @@ public sealed class BottomVisionAligner
             run.FinalPreviewFrame,
             $"Aligned dX={offsetXMm:F3}mm, dY={offsetYMm:F3}mm, dC={angleErrorDeg:F2}°");
     }
+
+    /// <summary>
+    /// 旋转耦合 2D 偏心补偿（对标 OpenPnP ReferenceBottomVision）：
+    /// 元件随吸嘴从拍照角 captureAngleDeg 旋转到目标贴装角时，其相对吸嘴轴心的偏心向量 (offsetX, offsetY) 会同步旋转，
+    /// 需先对偏心向量做 2D 旋转变换后再从贴装目标坐标中减去。
+    /// </summary>
+    public static Location ComputeCompensatedPlacementLocation(
+        Location boardCorrectedPlacement,
+        BottomVisionResult visionResult,
+        double captureAngleDeg = 0.0)
+    {
+        double targetNozzleAngle = Location.NormalizeAngle(boardCorrectedPlacement.Rotation - visionResult.AngleErrorDeg);
+        double deltaPhiRad = (targetNozzleAngle - captureAngleDeg) * Math.PI / 180.0;
+
+        double cos = Math.Cos(deltaPhiRad);
+        double sin = Math.Sin(deltaPhiRad);
+
+        double rotatedDx = visionResult.OffsetXMm * cos - visionResult.OffsetYMm * sin;
+        double rotatedDy = visionResult.OffsetXMm * sin + visionResult.OffsetYMm * cos;
+
+        return boardCorrectedPlacement.Derive(
+            x: boardCorrectedPlacement.X - rotatedDx,
+            y: boardCorrectedPlacement.Y - rotatedDy,
+            rotation: targetNozzleAngle);
+    }
 }

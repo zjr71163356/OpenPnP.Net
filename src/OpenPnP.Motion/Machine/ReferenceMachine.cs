@@ -9,6 +9,7 @@ namespace OpenPnP.Motion.Machine;
 /// </summary>
 public sealed class ReferenceMachine : IMachine
 {
+    private readonly MachineConfiguration _configuration;
     private readonly SemaphoreSlim _motionLock = new(1, 1);
     private MachineState _state = MachineState.Disabled;
     private int _disposed;
@@ -39,6 +40,7 @@ public sealed class ReferenceMachine : IMachine
 
     public ReferenceMachine(MachineConfiguration configuration, IDriver driver, ICamera topCamera)
     {
+        _configuration = configuration;
         Name = configuration.MachineName;
         Driver = driver;
         DefaultHead = new ReferenceHead("H1", "Reference Head 1", driver, topCamera, EmitLog);
@@ -122,6 +124,56 @@ public sealed class ReferenceMachine : IMachine
             }
             _motionLock.Release();
         }
+    }
+
+    public async Task MoveCameraToAsync(Location worldTarget, double speedFactor = 1.0, CancellationToken ct = default)
+    {
+        var cal = _configuration.Calibration ?? new CalibrationConfig();
+        var off = cal.TopCameraHeadOffsets;
+        var machineTarget = new Location(
+            worldTarget.X - off.X,
+            worldTarget.Y - off.Y,
+            cal.SafeZMm,
+            worldTarget.Rotation,
+            worldTarget.Unit);
+
+        if (CurrentLocation.Z < cal.SafeZMm - 1e-3)
+        {
+            await MoveToAsync(CurrentLocation.Derive(z: cal.SafeZMm), speedFactor, ct).ConfigureAwait(false);
+        }
+
+        await MoveToAsync(machineTarget, speedFactor, ct).ConfigureAwait(false);
+        await Driver.WaitForCompletionAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task MoveNozzleToAsync(
+        Location worldTarget,
+        double speedFactor = 1.0,
+        bool moveToSafeZFirst = false,
+        CancellationToken ct = default)
+    {
+        var cal = _configuration.Calibration ?? new CalibrationConfig();
+        var off = cal.NozzleHeadOffsets;
+        var (runoutX, runoutY) = cal.NozzleRunout?.GetOffsetAtAngle(worldTarget.Rotation) ?? (0.0, 0.0);
+
+        var machineTarget = new Location(
+            worldTarget.X - off.X - runoutX,
+            worldTarget.Y - off.Y - runoutY,
+            worldTarget.Z - off.Z,
+            worldTarget.Rotation,
+            worldTarget.Unit);
+
+        if (moveToSafeZFirst)
+        {
+            if (CurrentLocation.Z < cal.SafeZMm - 1e-3)
+            {
+                await MoveToAsync(CurrentLocation.Derive(z: cal.SafeZMm), speedFactor, ct).ConfigureAwait(false);
+            }
+            await MoveToAsync(machineTarget.Derive(z: cal.SafeZMm), speedFactor, ct).ConfigureAwait(false);
+        }
+
+        await MoveToAsync(machineTarget, speedFactor, ct).ConfigureAwait(false);
+        await Driver.WaitForCompletionAsync(ct).ConfigureAwait(false);
     }
 
     public Task JogAsync(

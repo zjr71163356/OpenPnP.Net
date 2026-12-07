@@ -78,7 +78,7 @@ public sealed class FiducialLocator
         foreach (var fid in fiducials)
         {
             ct.ThrowIfCancellationRequested();
-            await machine.MoveToAsync(fid.Location.Derive(z: 0), speedFactor, ct).ConfigureAwait(false);
+            await machine.MoveCameraToAsync(fid.Location, speedFactor, ct).ConfigureAwait(false);
             await Task.Delay(40, ct).ConfigureAwait(false);
 
             var frame = await camera.CaptureSingleAsync(ct).ConfigureAwait(false);
