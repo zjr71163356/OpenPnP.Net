@@ -117,8 +117,8 @@ public sealed class MainViewModel : ObservableObject
     private DiagnosticIssueView? _selectedIssue;
 
     // 相机热切换
-    private CameraSourceKind _selectedCameraSource = CameraSourceKind.Simulated;
-    private string _activeCameraText = "Top Vision Camera (Simulated)";
+    private CameraSourceKind _selectedCameraSource = CameraSourceKind.OpenPnPImageCamera;
+    private string _activeCameraText = "OpenPnP ImageCamera (pnp-test.png)";
 
     // 驱动热切换 & G-code 控制台 & 轴变换链
     private DriverMode _selectedDriverMode;
@@ -168,7 +168,7 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<LogEntry> Logs { get; } = [];
 
     public double[] JogStepOptions { get; } = [0.1, 1.0, 5.0, 10.0, 25.0];
-    public CameraSourceKind[] CameraSourceOptions { get; } = [CameraSourceKind.Simulated, CameraSourceKind.UsbDevice0, CameraSourceKind.UsbDevice1];
+    public CameraSourceKind[] CameraSourceOptions { get; } = [CameraSourceKind.OpenPnPImageCamera, CameraSourceKind.Simulated, CameraSourceKind.UsbDevice0, CameraSourceKind.UsbDevice1];
     public DriverMode[] DriverModeOptions { get; } = [DriverMode.Simulation, DriverMode.GcodeLoopback, DriverMode.GcodeSerial, DriverMode.GcodeTcp];
     public int[] BaudRateOptions { get; } = [9600, 57600, 115200, 250000];
     public IReadOnlyList<ScriptPreset> ScriptPresets { get; }
@@ -516,6 +516,8 @@ public sealed class MainViewModel : ObservableObject
         _isEnabled = _machine.IsEnabled;
         _isHomed = _machine.IsHomed;
 
+        _selectedCameraSource = _switchableCamera.ActiveSource;
+        _activeCameraText = _switchableCamera.Name;
         _selectedDriverMode = _switchableDriver.ActiveMode;
         _activeDriverText = _switchableDriver.Name;
         _selectedSerialPort = _configuration.GcodeDriver.SerialPortName;
@@ -603,10 +605,13 @@ public sealed class MainViewModel : ObservableObject
     {
         await TopCamera.StartStreamingAsync();
         await ToggleEnableAsync();
-        await _machine.MoveToAsync(new Location(100, 75, 0, 0), SpeedFactor);
+        // 启动后直接移动至 pnp-test.png 上第一块演示板中心 (22.5, 18.7)
+        double centerX = _configuration.DemoBoard.OriginOffset.X + _configuration.DemoBoard.WidthMm * 0.5;
+        double centerY = _configuration.DemoBoard.OriginOffset.Y + _configuration.DemoBoard.HeightMm * 0.5;
+        await _machine.MoveToAsync(new Location(centerX, centerY, 0, 0), SpeedFactor);
         ScanDiagnostics();
         await _scriptEngine.RunEventHookAsync("Startup", CreateScriptGlobals(CancellationToken.None));
-        AddLog("System ready: Switchable Driver/USB Camera, OpenCV Debugger, Recovery Dialog & Roslyn online.");
+        AddLog($"System ready: {_switchableCamera.Name} positioned over PCB center ({centerX:F1}, {centerY:F1}).");
     }
 
     public async Task HandleClickToMoveAsync(double dxMm, double dyMm)

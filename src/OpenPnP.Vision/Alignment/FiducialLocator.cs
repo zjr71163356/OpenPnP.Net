@@ -31,10 +31,10 @@ public sealed class FiducialLocator
     public static VisionPipeline CreateDefaultPipeline() =>
         new VisionPipeline("Fiducial Circle Pipeline")
             .AddStage(new ConvertGrayStage())
-            .AddStage(new GaussianBlurStage { KernelSize = 5 })
-            .AddStage(new ThresholdStage { ThresholdValue = 165, UseOtsu = false })
+            .AddStage(new GaussianBlurStage { KernelSize = 3 })
+            .AddStage(new ThresholdStage { ThresholdValue = 45, UseOtsu = false })
             .AddStage(new MorphologyStage { KernelSize = 3 })
-            .AddStage(new DetectFiducialCircleStage { MinRadiusPx = 6, MaxRadiusPx = 40, MinCircularity = 0.65 })
+            .AddStage(new DetectFiducialCircleStage { MinRadiusPx = 4, MaxRadiusPx = 40, MinCircularity = 0.65 })
             .AddStage(new DrawDebugOverlayStage());
 
     public (DetectedCircle? Circle, Location MeasuredLocation, VisionPipelineRunResult RunResult)

@@ -9,6 +9,7 @@ namespace OpenPnP.Vision.Cameras;
 
 public enum CameraSourceKind
 {
+    OpenPnPImageCamera,
     Simulated,
     UsbDevice0,
     UsbDevice1
@@ -206,6 +207,7 @@ public sealed class SwitchableCamera : ICamera
     private readonly CameraConfig _config;
     private readonly Board _board;
     private readonly Func<Location> _locationProvider;
+    private readonly string? _resolvedImagePath;
     private readonly SemaphoreSlim _switchLock = new(1, 1);
     private readonly Channel<CameraFrame> _outputChannel;
     private ICamera _inner;
@@ -213,7 +215,7 @@ public sealed class SwitchableCamera : ICamera
     private Task? _pumpTask;
     private int _disposed;
 
-    public CameraSourceKind ActiveSource { get; private set; } = CameraSourceKind.Simulated;
+    public CameraSourceKind ActiveSource { get; private set; }
     public string Id => _inner.Id;
     public string Name => _inner.Name;
     public int Width => _inner.Width;
@@ -222,11 +224,16 @@ public sealed class SwitchableCamera : ICamera
     public bool IsStreaming => _inner.IsStreaming;
     public ChannelReader<CameraFrame> Frames => _outputChannel.Reader;
 
-    public SwitchableCamera(CameraConfig config, Board board, Func<Location> locationProvider)
+    public SwitchableCamera(
+        CameraConfig config,
+        Board board,
+        Func<Location> locationProvider,
+        string? imagePath = null)
     {
         _config = config;
         _board = board;
         _locationProvider = locationProvider;
+        _resolvedImagePath = ResolveImagePath(imagePath ?? config.SourceImagePath);
 
         _outputChannel = Channel.CreateBounded<CameraFrame>(new BoundedChannelOptions(1)
         {
@@ -235,7 +242,25 @@ public sealed class SwitchableCamera : ICamera
             SingleReader = false
         });
 
-        _inner = new SimulatedTopCamera(config, board, locationProvider);
+        if (_resolvedImagePath is not null)
+        {
+            _inner = new ImageCamera(config, _resolvedImagePath, locationProvider);
+            ActiveSource = CameraSourceKind.OpenPnPImageCamera;
+        }
+        else
+        {
+            _inner = new SimulatedTopCamera(config, board, locationProvider);
+            ActiveSource = CameraSourceKind.Simulated;
+        }
+    }
+
+    private static string? ResolveImagePath(string? configuredPath)
+    {
+        if (string.IsNullOrWhiteSpace(configuredPath)) return null;
+        if (File.Exists(configuredPath)) return configuredPath;
+        string relativeToBase = Path.Combine(AppContext.BaseDirectory, configuredPath);
+        if (File.Exists(relativeToBase)) return relativeToBase;
+        return null;
     }
 
     public async Task SwitchSourceAsync(CameraSourceKind targetSource, CancellationToken ct = default)
@@ -250,6 +275,10 @@ public sealed class SwitchableCamera : ICamera
 
             ICamera candidate = targetSource switch
             {
+                CameraSourceKind.OpenPnPImageCamera when _resolvedImagePath is not null =>
+                    new ImageCamera(_config, _resolvedImagePath, _locationProvider),
+                CameraSourceKind.OpenPnPImageCamera =>
+                    throw new FileNotFoundException("找不到 pnp-test.png 仿真大图资源文件。"),
                 CameraSourceKind.UsbDevice0 => new OpenCvUsbCamera(_config, 0, _locationProvider),
                 CameraSourceKind.UsbDevice1 => new OpenCvUsbCamera(_config, 1, _locationProvider),
                 _ => new SimulatedTopCamera(_config, _board, _locationProvider)

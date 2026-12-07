@@ -33,7 +33,16 @@ public partial class App : Application
             var configStore = new JsonConfigurationStore();
             var config = await configStore.LoadOrCreateDefaultAsync();
 
-            // 兼容旧配置：自动补齐新增配置节
+            // 若旧版本配置（ConfigVersion < 2）仍是第一阶段的简笔画 PCB，自动升级为与原版 pnp-test.png 像素对齐的配置
+            if (config.ConfigVersion < 2)
+            {
+                var upgraded = MachineConfiguration.CreateDefault();
+                upgraded.GcodeDriver = config.GcodeDriver ?? upgraded.GcodeDriver;
+                upgraded.AxisTransform = config.AxisTransform ?? upgraded.AxisTransform;
+                config = upgraded;
+                await configStore.SaveAsync(config);
+            }
+
             if (config.Feeders.Count == 0)
             {
                 config.Feeders = MachineConfiguration.CreateDefault().Feeders;

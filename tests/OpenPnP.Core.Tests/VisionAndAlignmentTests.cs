@@ -64,4 +64,29 @@ public class VisionAndAlignmentTests
         Assert.InRange(Math.Abs(result.OffsetYMm - (-0.25)), 0, 0.12);
         Assert.InRange(Math.Abs(result.AngleErrorDeg - 7.5), 0, 1.5);
     }
+
+    [Fact]
+    public async Task ImageCamera_LoadsRealOpenPnPTestImageAndDetectsFiducials()
+    {
+        string imagePath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "OpenPnP.Wpf", "Assets", "pnp-test.png"));
+        Assert.True(File.Exists(imagePath), $"Expected pnp-test.png at {imagePath}");
+
+        var config = MachineConfiguration.CreateDefault();
+        var fid1 = config.DemoBoard.Placements.First(p => p.Id == "FID1");
+        var cameraPos = fid1.Location.Add(dx: 0.4, dy: -0.3);
+
+        await using var camera = new ImageCamera(config.TopCamera, imagePath, () => cameraPos);
+        var frame = await camera.CaptureSingleAsync();
+
+        Assert.Equal(640, frame.Width);
+        Assert.Equal(480, frame.Height);
+
+        var locator = new FiducialLocator();
+        var (circle, measured, _) = locator.DetectInFrame(frame, camera.UnitsPerPixelMm);
+
+        Assert.NotNull(circle);
+        Assert.True(fid1.Location.Distance2D(measured) < 0.5,
+            $"Expected real pnp-test.png fiducial error < 0.5mm, actual={fid1.Location.Distance2D(measured):F3}mm (measured={measured}, expected={fid1.Location})");
+    }
 }

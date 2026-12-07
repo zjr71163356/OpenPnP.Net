@@ -101,9 +101,10 @@ public sealed class DetectFiducialCircleStage : IVisionStage
 {
     public string Name => "DetectFiducialCircle";
     public bool IsEnabled { get; set; } = true;
-    public double MinRadiusPx { get; set; } = 5.0;
+    public double MinRadiusPx { get; set; } = 4.0;
     public double MaxRadiusPx { get; set; } = 45.0;
     public double MinCircularity { get; set; } = 0.65;
+    public double MaxDistanceFromCenterPx { get; set; } = 180.0;
 
     public VisionStageResult Process(VisionPipelineContext context)
     {
@@ -113,11 +114,12 @@ public sealed class DetectFiducialCircleStage : IVisionStage
             var gray = context.Tracker.NewMat();
             Cv2.CvtColor(mask, gray, ColorConversionCodes.BGR2GRAY);
             var bin = context.Tracker.NewMat();
-            Cv2.Threshold(gray, bin, 150, 255, ThresholdTypes.Binary);
+            Cv2.Threshold(gray, bin, 45, 255, ThresholdTypes.Binary);
             mask = bin;
         }
 
-        Cv2.FindContours(mask, out Point[][] contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+        // 使用 RetrievalModes.List 以提取亮背景+黑色开窗环内部的铜质 Mark 点轮廓
+        Cv2.FindContours(mask, out Point[][] contours, out _, RetrievalModes.List, ContourApproximationModes.ApproxSimple);
 
         double imgCx = mask.Width * 0.5;
         double imgCy = mask.Height * 0.5;
@@ -127,7 +129,7 @@ public sealed class DetectFiducialCircleStage : IVisionStage
         foreach (var contour in contours)
         {
             double area = Cv2.ContourArea(contour);
-            if (area < Math.PI * MinRadiusPx * MinRadiusPx) continue;
+            if (area < Math.PI * MinRadiusPx * MinRadiusPx * 0.6) continue;
 
             double perimeter = Cv2.ArcLength(contour, true);
             if (perimeter < 1e-6) continue;
@@ -143,7 +145,7 @@ public sealed class DetectFiducialCircleStage : IVisionStage
             double cy = moments.M00 > 1e-6 ? moments.M01 / moments.M00 : center.Y;
 
             double dist = Math.Sqrt((cx - imgCx) * (cx - imgCx) + (cy - imgCy) * (cy - imgCy));
-            if (dist < bestDist)
+            if (dist <= MaxDistanceFromCenterPx && dist < bestDist)
             {
                 bestDist = dist;
                 best = new DetectedCircle(cx, cy, radius, circularity);
@@ -260,6 +262,16 @@ public sealed class DrawDebugOverlayStage : IVisionStage
             Cv2.DrawMarker(canvas, center, new Scalar(80, 255, 80), MarkerTypes.Cross, 16, 2);
             Cv2.PutText(canvas, $"ALIGN Ang:{r.AngleDeg:F2}deg", new Point(12, 28),
                 HersheyFonts.HersheySimplex, 0.6, new Scalar(0, 220, 255), 2);
+        }
+
+        else if (context.LastModel is DetectedTemplateMatch tm)
+        {
+            var rect = new Rect(tm.TopLeftX, tm.TopLeftY, tm.TemplateWidth, tm.TemplateHeight);
+            Cv2.Rectangle(canvas, rect, new Scalar(0, 255, 120), 2);
+            var center = new Point((int)Math.Round(tm.CenterX), (int)Math.Round(tm.CenterY));
+            Cv2.DrawMarker(canvas, center, new Scalar(0, 230, 255), MarkerTypes.Cross, 16, 2);
+            Cv2.PutText(canvas, $"MATCH {tm.Score:F3}", new Point(rect.X, Math.Max(18, rect.Y - 6)),
+                HersheyFonts.HersheySimplex, 0.5, new Scalar(0, 255, 120), 1);
         }
 
         context.WorkingImage = canvas;

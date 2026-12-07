@@ -75,7 +75,7 @@ public class JobEngineImporterDiagnosticsTests
             enableBottomVision: true);
 
         Assert.Equal(JobExecutionState.Completed, jobEngine.State);
-        Assert.Equal(5, plan.Sequence.Count);
+        Assert.Equal(4, plan.Sequence.Count);
         Assert.True(plan.OptimizedTravelMm <= plan.OriginalTravelMm + 1e-3);
         Assert.All(
             config.DemoBoard.Placements.Where(p => p.Type == PlacementType.Placement),

@@ -19,4 +19,9 @@
     <ProjectReference Include="..\OpenPnP.Scripting\OpenPnP.Scripting.csproj" />
     <ProjectReference Include="..\OpenPnP.Persistence\OpenPnP.Persistence.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\pnp-test.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
 </Project>

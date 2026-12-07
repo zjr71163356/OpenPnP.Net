@@ -142,17 +142,22 @@ public sealed class TcpGcodeTransport : IGcodeTransport
 }
 
 /// <summary>
-/// 内存回环 G-code 控制器仿真传输：收到指令后按固件协议回复 ok / M114 坐标，支持全链路无硬件自动化联调与单元测试。
+/// 内存回环 G-code 控制器仿真传输：支持跟踪 G0/G28 坐标、响应 M114/M115、并支持模拟链路断开以测试自动重连。
 /// </summary>
 public sealed class LoopbackGcodeTransport : IGcodeTransport
 {
-    private readonly Channel<string> _rxChannel = Channel.CreateUnbounded<string>();
+    private static readonly System.Text.RegularExpressions.Regex AxisValueRegex =
+        new(@"([XYZC])([+-]?\d+(?:\.\d+)?)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private Channel<string> _rxChannel = Channel.CreateUnbounded<string>();
     private readonly List<string> _sentHistory = [];
     private readonly object _lock = new();
     private readonly int _simulatedLatencyMs;
+    private double _x, _y, _z, _c;
 
     public string Description => "Loopback G-code Simulator";
     public bool IsConnected { get; private set; }
+    public int ConnectCount { get; private set; }
 
     public IReadOnlyList<string> SentHistory
     {
@@ -166,23 +171,81 @@ public sealed class LoopbackGcodeTransport : IGcodeTransport
 
     public Task ConnectAsync(CancellationToken ct = default)
     {
-        IsConnected = true;
+        lock (_lock)
+        {
+            if (_rxChannel.Reader.Completion.IsCompleted)
+            {
+                _rxChannel = Channel.CreateUnbounded<string>();
+            }
+            IsConnected = true;
+            ConnectCount++;
+        }
         return Task.CompletedTask;
     }
 
     public Task DisconnectAsync()
     {
-        IsConnected = false;
+        lock (_lock)
+        {
+            IsConnected = false;
+        }
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 模拟串口拔出或 TCP 异常断链（用于单元测试验证驱动自动重连）。
+    /// </summary>
+    public void SimulateDisconnect()
+    {
+        lock (_lock)
+        {
+            IsConnected = false;
+            _rxChannel.Writer.TryComplete();
+        }
+    }
+
+    /// <summary>
+    /// 模拟下位机真实物理坐标发生偏移/丢步，供测试 M114 同步回读。
+    /// </summary>
+    public void SetSimulatedControllerPosition(double x, double y, double z, double c)
+    {
+        lock (_lock)
+        {
+            _x = x;
+            _y = y;
+            _z = z;
+            _c = c;
+        }
     }
 
     public async Task WriteLineAsync(string line, CancellationToken ct = default)
     {
-        if (!IsConnected) throw new InvalidOperationException("Loopback transport is not connected.");
-
+        ChannelWriter<string> writer;
         lock (_lock)
         {
+            if (!IsConnected) throw new IOException("Loopback transport is disconnected.");
             _sentHistory.Add(line);
+            writer = _rxChannel.Writer;
+
+            if (line.StartsWith("G28", StringComparison.OrdinalIgnoreCase))
+            {
+                _x = _y = _z = _c = 0;
+            }
+            else if (line.StartsWith("G0", StringComparison.OrdinalIgnoreCase) ||
+                     line.StartsWith("G1", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (System.Text.RegularExpressions.Match m in AxisValueRegex.Matches(line))
+                {
+                    double val = double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    switch (char.ToUpperInvariant(m.Groups[1].Value[0]))
+                    {
+                        case 'X': _x = val; break;
+                        case 'Y': _y = val; break;
+                        case 'Z': _z = val; break;
+                        case 'C': _c = val; break;
+                    }
+                }
+            }
         }
 
         if (_simulatedLatencyMs > 0)
@@ -190,23 +253,51 @@ public sealed class LoopbackGcodeTransport : IGcodeTransport
             await Task.Delay(_simulatedLatencyMs, ct).ConfigureAwait(false);
         }
 
-        // 模拟标准固件回复
         if (line.StartsWith("M115", StringComparison.OrdinalIgnoreCase))
         {
-            await _rxChannel.Writer.WriteAsync("FIRMWARE_NAME:OpenPnP.Net-Loopback-Sim", ct).ConfigureAwait(false);
+            await writer.WriteAsync("FIRMWARE_NAME:OpenPnP.Net-Loopback-Sim", ct).ConfigureAwait(false);
         }
-        await _rxChannel.Writer.WriteAsync("ok", ct).ConfigureAwait(false);
+        else if (line.StartsWith("M114", StringComparison.OrdinalIgnoreCase))
+        {
+            string posReply;
+            lock (_lock)
+            {
+                posReply = string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "X:{0:F3} Y:{1:F3} Z:{2:F3} C:{3:F3} Count X:0 Y:0 Z:0",
+                    _x, _y, _z, _c);
+            }
+            await writer.WriteAsync(posReply, ct).ConfigureAwait(false);
+        }
+
+        await writer.WriteAsync("ok", ct).ConfigureAwait(false);
     }
 
     public async Task<string?> ReadLineAsync(CancellationToken ct = default)
     {
-        return await _rxChannel.Reader.ReadAsync(ct).ConfigureAwait(false);
+        ChannelReader<string> reader;
+        lock (_lock)
+        {
+            reader = _rxChannel.Reader;
+        }
+
+        try
+        {
+            return await reader.ReadAsync(ct).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException)
+        {
+            return null;
+        }
     }
 
     public ValueTask DisposeAsync()
     {
-        IsConnected = false;
-        _rxChannel.Writer.TryComplete();
+        lock (_lock)
+        {
+            IsConnected = false;
+            _rxChannel.Writer.TryComplete();
+        }
         return ValueTask.CompletedTask;
     }
 }
