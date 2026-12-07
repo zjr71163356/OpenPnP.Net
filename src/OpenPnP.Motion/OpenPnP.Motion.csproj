@@ -5,6 +5,9 @@
     <AssemblyName>OpenPnP.Motion</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
   </ItemGroup>
 </Project>

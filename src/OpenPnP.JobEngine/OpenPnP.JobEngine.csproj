@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OpenPnP.JobEngine</RootNamespace>
+    <AssemblyName>OpenPnP.JobEngine</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
+    <ProjectReference Include="..\OpenPnP.Vision\OpenPnP.Vision.csproj" />
+  </ItemGroup>
+</Project>

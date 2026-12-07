@@ -28,6 +28,9 @@ public sealed class MachineConfiguration
     public double DefaultSpeedFactor { get; set; } = 1.0;
     public List<AxisConfig> Axes { get; set; } = [];
     public CameraConfig TopCamera { get; set; } = new();
+    public GcodeDriverConfig GcodeDriver { get; set; } = new();
+    public AxisTransformConfig AxisTransform { get; set; } = new();
+    public List<FeederConfig> Feeders { get; set; } = [];
     public List<Package> Packages { get; set; } = [];
     public List<Part> Parts { get; set; } = [];
     public Board DemoBoard { get; set; } = new();
@@ -52,6 +55,50 @@ public sealed class MachineConfiguration
             UnitsPerPixelMm = 0.06,
             TargetFps = 30
         },
+        GcodeDriver = new GcodeDriverConfig(),
+        Feeders =
+        [
+            new FeederConfig
+            {
+                Id = "FDR-STRIP-01",
+                Name = "Strip 8mm - 10kΩ 0603",
+                Kind = FeederKind.Strip,
+                PartId = "R-10K-0603",
+                PickLocation = new(18, 40, -10, 0),
+                PartPitchMm = 4.0,
+                MaxFeedCount = 25
+            },
+            new FeederConfig
+            {
+                Id = "FDR-AUTO-01",
+                Name = "AutoFeeder #1 - 100nF 0603",
+                Kind = FeederKind.Auto,
+                PartId = "C-100N-0603",
+                PickLocation = new(18, 120, -10, 0),
+                MaxFeedCount = 100
+            },
+            new FeederConfig
+            {
+                Id = "FDR-AUTO-02",
+                Name = "AutoFeeder #2 - 10uF 0805",
+                Kind = FeederKind.Auto,
+                PartId = "C-10U-0805",
+                PickLocation = new(18, 150, -10, 0),
+                MaxFeedCount = 100
+            },
+            new FeederConfig
+            {
+                Id = "FDR-TRAY-01",
+                Name = "IC Matrix Tray - STM32 QFP-32",
+                Kind = FeederKind.Tray,
+                PartId = "U-STM32",
+                PickLocation = new(185, 45, -9, 0),
+                TrayRows = 2,
+                TrayColumns = 3,
+                TrayPitchXMm = 14.0,
+                TrayPitchYMm = 14.0
+            }
+        ],
         Packages =
         [
             new Package { Id = "0603", Description = "0603 Chip Resistor/Capacitor", BodyWidthMm = 1.6, BodyLengthMm = 0.8, BodyHeightMm = 0.45 },

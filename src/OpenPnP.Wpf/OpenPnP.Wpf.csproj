@@ -13,6 +13,10 @@
     <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
     <ProjectReference Include="..\OpenPnP.Motion\OpenPnP.Motion.csproj" />
     <ProjectReference Include="..\OpenPnP.Vision\OpenPnP.Vision.csproj" />
+    <ProjectReference Include="..\OpenPnP.JobEngine\OpenPnP.JobEngine.csproj" />
+    <ProjectReference Include="..\OpenPnP.Importers\OpenPnP.Importers.csproj" />
+    <ProjectReference Include="..\OpenPnP.Diagnostics\OpenPnP.Diagnostics.csproj" />
+    <ProjectReference Include="..\OpenPnP.Scripting\OpenPnP.Scripting.csproj" />
     <ProjectReference Include="..\OpenPnP.Persistence\OpenPnP.Persistence.csproj" />
   </ItemGroup>
 </Project>

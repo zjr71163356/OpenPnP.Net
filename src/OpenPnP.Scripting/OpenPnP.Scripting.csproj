@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OpenPnP.Scripting</RootNamespace>
+    <AssemblyName>OpenPnP.Scripting</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.8.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
+    <ProjectReference Include="..\OpenPnP.JobEngine\OpenPnP.JobEngine.csproj" />
+  </ItemGroup>
+</Project>

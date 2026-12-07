@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:OpenPnP.Wpf.Controls"
         Title="{Binding WindowTitle}"
-        Width="1280"
-        Height="820"
-        MinWidth="1024"
-        MinHeight="680"
+        Width="1400"
+        Height="900"
+        MinWidth="1100"
+        MinHeight="740"
         Background="#0D1117"
         Foreground="#E6EDF3"
         WindowStartupLocation="CenterScreen">
@@ -16,7 +16,7 @@
             <Setter Property="Foreground" Value="#E6EDF3" />
             <Setter Property="BorderBrush" Value="#30363D" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -46,7 +46,7 @@
             <Setter Property="Background" Value="#DA3633" />
             <Setter Property="BorderBrush" Value="#F85149" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="18,6" />
+            <Setter Property="Padding" Value="16,5" />
         </Style>
 
         <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -54,28 +54,55 @@
             <Setter Property="BorderBrush" Value="#2EA043" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+
+        <Style x:Key="DarkDataGridStyle" TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="Background" Value="#0D1117" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="RowBackground" Value="#161B22" />
+            <Setter Property="AlternatingRowBackground" Value="#0D1117" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#21262D" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#161B22" />
+            <Setter Property="Foreground" Value="#8B949E" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="BorderBrush" Value="#30363D" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="210" />
+            <RowDefinition Height="290" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部工具栏 -->
-        <Border Grid.Row="0" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,0,0,1" Padding="14,10">
+        <!-- 顶部工具栏：机台控制 + 全自动贴片作业控制 + 急停 -->
+        <Border Grid.Row="0" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,0,0,1" Padding="12,9">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="OpenPnP.Net" FontSize="17" FontWeight="Bold" Foreground="#58A6FF" VerticalAlignment="Center" />
-                    <Border Margin="12,0,0,0" Padding="8,3" CornerRadius="10" Background="#1F2937" BorderBrush="#388BFD" BorderThickness="1">
+                    <Border Margin="10,0,0,0" Padding="8,3" CornerRadius="10" Background="#1F2937" BorderBrush="#388BFD" BorderThickness="1">
                         <TextBlock Text="{Binding StateText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#79C0FF" />
                     </Border>
-                    <Button Margin="14,0,0,0" Content="{Binding EnableButtonText}" Command="{Binding ToggleEnableCommand}" />
-                    <Button Margin="8,0,0,0" Content="回零 (Home)" Command="{Binding HomeCommand}" />
-                    <Button Margin="8,0,0,0" Content="运行仿真巡检 (Demo Tour)" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RunDemoTourCommand}" />
-                    <Button Margin="8,0,0,0" Content="保存配置 (JSON)" Command="{Binding SaveConfigCommand}" />
+                    <Border Margin="6,0,0,0" Padding="8,3" CornerRadius="10" Background="#1B2A21" BorderBrush="#2EA043" BorderThickness="1">
+                        <TextBlock Text="{Binding JobStateText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#56D364" />
+                    </Border>
+
+                    <Button Margin="12,0,0,0" Content="{Binding EnableButtonText}" Command="{Binding ToggleEnableCommand}" />
+                    <Button Margin="6,0,0,0" Content="回零 (Home)" Command="{Binding HomeCommand}" />
+                    <Button Margin="10,0,0,0" Content="▶ 启动贴片作业" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding StartJobCommand}" />
+                    <Button Margin="6,0,0,0" Content="{Binding PauseResumeButtonText}" Command="{Binding PauseResumeJobCommand}" />
+                    <Button Margin="6,0,0,0" Content="单步 (Step)" Command="{Binding StepJobCommand}" />
+                    <Button Margin="6,0,0,0" Content="停止作业" Command="{Binding StopJobCommand}" />
+                    <Button Margin="10,0,0,0" Content="保存配置" Command="{Binding SaveConfigCommand}" />
                 </StackPanel>
 
                 <Button DockPanel.Dock="Right"
@@ -85,23 +112,22 @@
             </DockPanel>
         </Border>
 
-        <!-- 中间主工作区：左侧实时相机视口 + 右侧机台点动控制台 -->
+        <!-- 中间主工作区：左侧实时相机视口 + 右侧 DRO & 相机源 & 手动控制台 -->
         <Grid Grid.Row="1" Margin="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="360" />
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" BorderBrush="#30363D" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
                 <controls:CameraViewport x:Name="CameraView" />
             </Border>
 
-            <!-- 右侧控制面板 -->
             <Border Grid.Column="1" Margin="10,0,0,0" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="6" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="实时坐标 (DRO)" FontSize="13" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,0,0,8" />
-                        <UniformGrid Columns="2" Margin="0,0,0,14">
+                        <TextBlock Text="实时坐标 (DRO)" FontSize="12" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,0,0,6" />
+                        <UniformGrid Columns="2" Margin="0,0,0,10">
                             <Border Background="#0D1117" CornerRadius="4" Padding="8,6" Margin="0,0,6,6">
                                 <StackPanel>
                                     <TextBlock Text="X AXIS" FontSize="10" Foreground="#8B949E" />
@@ -128,35 +154,54 @@
                             </Border>
                         </UniformGrid>
 
-                        <!-- 步长与速度控制 -->
-                        <TextBlock Text="手动点动 (Jog Control)" FontSize="13" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,0,0,8" />
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock Text="XY步长 (mm):" VerticalAlignment="Center" Width="90" Foreground="#C9D1D9" />
-                            <ComboBox ItemsSource="{Binding JogStepOptions}"
-                                      SelectedItem="{Binding JogStepMm}"
-                                      Background="#0D1117"
-                                      Foreground="#111111"
-                                      Padding="6,3" />
-                        </DockPanel>
+                        <!-- 相机源在线热切换（仿真 / 真实 USB 摄像头） -->
+                        <Border Background="#0D1117" CornerRadius="4" Padding="9,7" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="相机视频源 (仿真 / USB DirectShow)" FontSize="11" Foreground="#8B949E" Margin="0,0,0,5" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="切换" Command="{Binding SwitchCameraSourceCommand}" Padding="10,3" />
+                                    <ComboBox ItemsSource="{Binding CameraSourceOptions}" SelectedItem="{Binding SelectedCameraSource}" Foreground="#111111" Padding="6,2" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding ActiveCameraText, StringFormat='当前: {0}'}" FontSize="10" Foreground="#6E7681" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
 
-                        <DockPanel Margin="0,0,0,12">
+                        <!-- 贴片进度与板位仿射标定 -->
+                        <Border Background="#0D1117" CornerRadius="4" Padding="9,7" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Left" Text="作业进度" FontSize="11" Foreground="#8B949E" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding JobProgressText}" FontFamily="Consolas" FontSize="11" Foreground="#56D364" />
+                                </DockPanel>
+                                <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding JobProgressPercent, Mode=OneWay}"
+                                             Background="#21262D" Foreground="#2EA043" BorderThickness="0" />
+                                <TextBlock Text="{Binding BoardTransformText}" FontFamily="Consolas" FontSize="10" Foreground="#8B949E" Margin="0,5,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 点动控制 -->
+                        <TextBlock Text="手动点动 (Jog Control)" FontSize="12" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,0,0,6" />
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="XY步长 (mm):" VerticalAlignment="Center" Width="90" Foreground="#C9D1D9" />
+                            <ComboBox ItemsSource="{Binding JogStepOptions}" SelectedItem="{Binding JogStepMm}" Foreground="#111111" Padding="6,2" />
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,8">
                             <TextBlock Text="{Binding SpeedFactor, StringFormat='速度倍率 x{0:F1}'}" VerticalAlignment="Center" Width="90" Foreground="#C9D1D9" />
                             <Slider Minimum="0.2" Maximum="3.0" Value="{Binding SpeedFactor}" TickFrequency="0.2" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- XY 方向键 + Z/C 控制 -->
-                        <Grid Margin="0,0,0,14">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="40" />
-                                <RowDefinition Height="40" />
-                                <RowDefinition Height="40" />
+                                <RowDefinition Height="34" />
+                                <RowDefinition Height="34" />
+                                <RowDefinition Height="34" />
                             </Grid.RowDefinitions>
 
                             <Button Grid.Row="0" Grid.Column="1" Content="Y +" Margin="2" Command="{Binding JogYPlusCommand}" />
@@ -164,68 +209,264 @@
                             <Button Grid.Row="1" Grid.Column="1" Content="Home" Margin="2" Command="{Binding HomeCommand}" />
                             <Button Grid.Row="1" Grid.Column="2" Content="X +" Margin="2" Command="{Binding JogXPlusCommand}" />
                             <Button Grid.Row="2" Grid.Column="1" Content="Y -" Margin="2" Command="{Binding JogYMinusCommand}" />
-
                             <Button Grid.Row="0" Grid.Column="4" Content="Z +" Margin="2" Command="{Binding JogZPlusCommand}" />
                             <Button Grid.Row="2" Grid.Column="4" Content="Z -" Margin="2" Command="{Binding JogZMinusCommand}" />
                         </Grid>
 
-                        <UniformGrid Columns="2" Margin="0,0,0,14">
+                        <UniformGrid Columns="2" Margin="0,0,0,8">
                             <Button Content="C 逆时针 (-15°)" Margin="0,0,4,0" Command="{Binding JogCMinusCommand}" />
                             <Button Content="C 顺时针 (+15°)" Margin="4,0,0,0" Command="{Binding JogCPlusCommand}" />
                         </UniformGrid>
 
-                        <!-- 吸嘴控制 -->
-                        <TextBlock Text="执行器与吸嘴 (Nozzle N1)" FontSize="13" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,0,0,8" />
                         <Button Content="{Binding VacuumButtonText}" Command="{Binding ToggleVacuumCommand}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
 
-        <!-- 底部点位表与日志区 -->
+        <!-- 底部七大专业工作台 Tab -->
         <TabControl Grid.Row="2" Margin="10,0,10,6" Background="#161B22" BorderBrush="#30363D">
-            <TabItem Header="演示板点位 (Demo PCB Placements)">
+            <!-- Tab 1: 点位与 EDA 导入 -->
+            <TabItem Header="贴片点位 &amp; EDA 导入">
                 <DockPanel Background="#0D1117">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">
                         <Button Content="移动相机至选中点位" Command="{Binding MoveToSelectedPlacementCommand}" />
-                        <TextBlock Text="提示：选中任意 Mark 点或 SMD 元件后点击定位，实时观察仿真相机画面移动"
-                                   Foreground="#8B949E" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
+                        <Button Margin="8,0,0,0" Content="TSP 路径优化" Command="{Binding OptimizeTspCommand}" />
+                        <Button Margin="8,0,0,0" Content="导入 KiCad (.pos) / Altium CSV" Command="{Binding ImportEdaFileCommand}" />
                     </StackPanel>
-                    <DataGrid ItemsSource="{Binding Placements}"
-                              SelectedItem="{Binding SelectedPlacement}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              Background="#0D1117"
-                              Foreground="#E6EDF3"
-                              RowBackground="#161B22"
-                              AlternatingRowBackground="#0D1117"
-                              GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#21262D"
-                              HeadersVisibility="Column"
-                              BorderThickness="0">
-                        <DataGrid.ColumnHeaderStyle>
-                            <Style TargetType="DataGridColumnHeader">
-                                <Setter Property="Background" Value="#161B22" />
-                                <Setter Property="Foreground" Value="#8B949E" />
-                                <Setter Property="Padding" Value="8,5" />
-                                <Setter Property="BorderBrush" Value="#30363D" />
-                                <Setter Property="BorderThickness" Value="0,0,0,1" />
-                            </Style>
-                        </DataGrid.ColumnHeaderStyle>
+                    <DataGrid Style="{StaticResource DarkDataGridStyle}" IsReadOnly="True"
+                              ItemsSource="{Binding Placements}"
+                              SelectedItem="{Binding SelectedPlacement}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="位号 (ID)" Binding="{Binding Id}" Width="100" />
-                            <DataGridTextColumn Header="物料 (PartId)" Binding="{Binding PartId}" Width="160" />
-                            <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="110" />
-                            <DataGridTextColumn Header="X (mm)" Binding="{Binding Location.X, StringFormat=F2}" Width="90" />
-                            <DataGridTextColumn Header="Y (mm)" Binding="{Binding Location.Y, StringFormat=F2}" Width="90" />
-                            <DataGridTextColumn Header="Z (mm)" Binding="{Binding Location.Z, StringFormat=F2}" Width="90" />
-                            <DataGridTextColumn Header="角度 (°)" Binding="{Binding Location.Rotation, StringFormat=F1}" Width="90" />
-                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="*" />
+                            <DataGridTextColumn Header="位号" Binding="{Binding Id}" Width="90" />
+                            <DataGridTextColumn Header="物料 (PartId)" Binding="{Binding PartId}" Width="180" />
+                            <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="100" />
+                            <DataGridTextColumn Header="板面" Binding="{Binding Side}" Width="75" />
+                            <DataGridTextColumn Header="X (mm)" Binding="{Binding Location.X, StringFormat=F2}" Width="85" />
+                            <DataGridTextColumn Header="Y (mm)" Binding="{Binding Location.Y, StringFormat=F2}" Width="85" />
+                            <DataGridTextColumn Header="Z (mm)" Binding="{Binding Location.Z, StringFormat=F2}" Width="75" />
+                            <DataGridTextColumn Header="角度 (°)" Binding="{Binding Location.Rotation, StringFormat=F1}" Width="80" />
+                            <DataGridTextColumn Header="执行状态" Binding="{Binding Status}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
 
+            <!-- Tab 2: OpenCV 逐 Stage 交互式实时调参预览 -->
+            <TabItem Header="OpenCV 视觉调试器 (交互式)">
+                <DockPanel Background="#0D1117">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">
+                        <Button Content="捕获测试 Mark 点识别" Command="{Binding TestFiducialVisionCommand}" />
+                        <Button Margin="6,0,0,0" Content="捕获测试底部对中" Command="{Binding TestBottomVisionCommand}" />
+                        <TextBlock Text="模糊核:" Foreground="#8B949E" VerticalAlignment="Center" Margin="14,0,4,0" />
+                        <Slider Width="70" Minimum="3" Maximum="11" TickFrequency="2" IsSnapToTickEnabled="True" Value="{Binding VisionBlurKernel}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding VisionBlurKernel}" Foreground="#58A6FF" FontFamily="Consolas" VerticalAlignment="Center" Width="22" Margin="4,0,8,0" />
+
+                        <TextBlock Text="阈值:" Foreground="#8B949E" VerticalAlignment="Center" Margin="4,0,4,0" />
+                        <Slider Width="95" Minimum="20" Maximum="240" Value="{Binding VisionThresholdValue}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding VisionThresholdValue, StringFormat=F0}" Foreground="#58A6FF" FontFamily="Consolas" VerticalAlignment="Center" Width="28" Margin="4,0,8,0" />
+
+                        <CheckBox Content="Otsu 自动" IsChecked="{Binding VisionUseOtsu}" Foreground="#C9D1D9" VerticalAlignment="Center" Margin="2,0,10,0" />
+
+                        <TextBlock Text="形态学:" Foreground="#8B949E" VerticalAlignment="Center" Margin="2,0,4,0" />
+                        <Slider Width="60" Minimum="3" Maximum="9" TickFrequency="2" IsSnapToTickEnabled="True" Value="{Binding VisionMorphKernel}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding VisionMorphKernel}" Foreground="#58A6FF" FontFamily="Consolas" VerticalAlignment="Center" Width="20" Margin="4,0,0,0" />
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding VisionSummaryText}" Foreground="#79C0FF" FontFamily="Consolas" FontSize="11" Margin="10,0,10,4" />
+
+                    <Grid Margin="8,0,8,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="340" />
+                        </Grid.ColumnDefinitions>
+                        <DataGrid Grid.Column="0" Style="{StaticResource DarkDataGridStyle}"
+                                  ItemsSource="{Binding VisionStages}"
+                                  SelectedItem="{Binding SelectedVisionStage}"
+                                  CanUserAddRows="False">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}" Width="55" />
+                                <DataGridTextColumn Header="Stage 节点（点击查看该步中间图）" Binding="{Binding StageName}" IsReadOnly="True" Width="200" />
+                                <DataGridTextColumn Header="成功" Binding="{Binding Success}" IsReadOnly="True" Width="60" />
+                                <DataGridTextColumn Header="耗时(ms)" Binding="{Binding ElapsedMs, StringFormat=F2}" IsReadOnly="True" Width="80" />
+                                <DataGridTextColumn Header="输出摘要" Binding="{Binding Message}" IsReadOnly="True" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Border Grid.Column="1" Margin="10,0,0,0" Background="#161B22" BorderBrush="#30363D" BorderThickness="1" CornerRadius="4">
+                            <Image Source="{Binding VisionPreviewImage}" Stretch="Uniform" />
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 3: 驱动热切换 + 轴变换链 + G-code 终端 -->
+            <TabItem Header="驱动与 G-code 控制台">
+                <Grid Background="#0D1117" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="430" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧：驱动切换与非正交/反冲参数 -->
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding ActiveDriverText, StringFormat='当前驱动: {0}'}" Foreground="#58A6FF" FontFamily="Consolas" FontSize="11" Margin="0,0,0,6" />
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock Text="驱动模式:" Width="70" VerticalAlignment="Center" Foreground="#C9D1D9" />
+                                <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="切换驱动" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SwitchDriverCommand}" />
+                                <ComboBox ItemsSource="{Binding DriverModeOptions}" SelectedItem="{Binding SelectedDriverMode}" Foreground="#111111" Padding="5,2" />
+                            </DockPanel>
+
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock Text="串口/波特:" Width="70" VerticalAlignment="Center" Foreground="#C9D1D9" />
+                                <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="刷新" Command="{Binding RefreshPortsCommand}" />
+                                <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0" ItemsSource="{Binding BaudRateOptions}" SelectedItem="{Binding SerialBaudRate}" Foreground="#111111" Padding="4,2" />
+                                <ComboBox ItemsSource="{Binding SerialPorts}" SelectedItem="{Binding SelectedSerialPort}" IsEditable="True" Foreground="#111111" Padding="4,2" />
+                            </DockPanel>
+
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="TCP 地址:" Width="70" VerticalAlignment="Center" Foreground="#C9D1D9" />
+                                <TextBox DockPanel.Dock="Right" Width="70" Margin="6,0,0,0" Text="{Binding TcpPort}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="5,3" />
+                                <TextBox Text="{Binding TcpHost}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="5,3" />
+                            </DockPanel>
+
+                            <TextBlock Text="轴变换链 (非正交 Skew / Scale / 反冲 Backlash)" FontSize="11" Foreground="#8B949E" Margin="0,4,0,4" />
+                            <UniformGrid Columns="3" Margin="0,0,0,6">
+                                <StackPanel Margin="0,0,4,0">
+                                    <TextBlock Text="ScaleX" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding ScaleX}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel Margin="2,0">
+                                    <TextBlock Text="ScaleY" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding ScaleY}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Text="SkewXY" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding SkewXY}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Margin="8,12,0,0" Content="应用轴校正" Command="{Binding ApplyAxisTransformCommand}" />
+                                <UniformGrid Columns="2">
+                                    <StackPanel Margin="0,0,4,0">
+                                        <TextBlock Text="Backlash X (mm)" FontSize="10" Foreground="#8B949E" />
+                                        <TextBox Text="{Binding BacklashXMm}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                    </StackPanel>
+                                    <StackPanel Margin="4,0,0,0">
+                                        <TextBlock Text="Backlash Y (mm)" FontSize="10" Foreground="#8B949E" />
+                                        <TextBox Text="{Binding BacklashYMm}" Background="#161B22" Foreground="#E6EDF3" BorderBrush="#30363D" Padding="4,2" />
+                                    </StackPanel>
+                                </UniformGrid>
+                            </DockPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 右侧：G-code 实时收发控制台 -->
+                    <DockPanel Grid.Column="1">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="清空" Command="{Binding ClearGcodeTerminalCommand}" />
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="发送 G-code" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendGcodeCommand}" />
+                            <TextBox Text="{Binding GcodeInputLine, UpdateSourceTrigger=PropertyChanged}"
+                                     FontFamily="Consolas"
+                                     Background="#161B22"
+                                     Foreground="#56D364"
+                                     BorderBrush="#30363D"
+                                     Padding="8,4" />
+                        </DockPanel>
+                        <ListBox ItemsSource="{Binding GcodeTerminalLines}"
+                                 Background="#090D12"
+                                 Foreground="#7EE787"
+                                 BorderBrush="#30363D"
+                                 BorderThickness="1"
+                                 FontFamily="Consolas"
+                                 FontSize="12" />
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 4: Roslyn C# 脚本引擎 -->
+            <TabItem Header="C# 脚本引擎 (Roslyn)">
+                <DockPanel Background="#0D1117" Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="示例脚本:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Width="250" ItemsSource="{Binding ScriptPresets}" SelectedItem="{Binding SelectedScriptPreset}" DisplayMemberPath="Name" Foreground="#111111" Padding="6,2" />
+                        <Button Margin="10,0,0,0" Content="▶ 编译并运行脚本" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RunScriptCommand}" />
+                        <Button Margin="6,0,0,0" Content="停止脚本" Command="{Binding CancelScriptCommand}" />
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding ScriptCode, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True"
+                                 AcceptsTab="True"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 Background="#161B22"
+                                 Foreground="#E6EDF3"
+                                 BorderBrush="#30363D"
+                                 Padding="8" />
+                        <Border Grid.Column="1" Margin="8,0,0,0" Background="#090D12" BorderBrush="#30363D" BorderThickness="1" CornerRadius="4" Padding="8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding ScriptOutput}" FontFamily="Consolas" FontSize="12" Foreground="#79C0FF" TextWrapping="Wrap" />
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 5: 供料器管理 -->
+            <TabItem Header="供料器管理 (Feeders)">
+                <DockPanel Background="#0D1117">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">
+                        <Button Content="手动进料测试 (Feed)" Command="{Binding FeedSelectedFeederCommand}" />
+                        <Button Margin="8,0,0,0" Content="移动相机至取料点" Command="{Binding MoveToSelectedFeederCommand}" />
+                        <Button Margin="8,0,0,0" Content="模拟缺料 (测故障弹窗)" Command="{Binding DepleteSelectedFeederCommand}" />
+                        <Button Margin="8,0,0,0" Content="重置全部余料" Command="{Binding ResetAllFeedersCommand}" />
+                    </StackPanel>
+                    <DataGrid Style="{StaticResource DarkDataGridStyle}" IsReadOnly="True"
+                              ItemsSource="{Binding Feeders}"
+                              SelectedItem="{Binding SelectedFeeder}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="编号" Binding="{Binding Id}" Width="130" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="230" />
+                            <DataGridTextColumn Header="类型" Binding="{Binding Kind}" Width="80" />
+                            <DataGridTextColumn Header="绑定物料" Binding="{Binding PartId}" Width="140" />
+                            <DataGridTextColumn Header="已取" Binding="{Binding FeedCount}" Width="70" />
+                            <DataGridTextColumn Header="余量" Binding="{Binding RemainingCount}" Width="70" />
+                            <DataGridTextColumn Header="当前取料坐标" Binding="{Binding PickLocationText}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 6: Issues & Solutions 诊断 -->
+            <TabItem Header="自诊断 (Issues &amp; Solutions)">
+                <DockPanel Background="#0D1117">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">
+                        <Button Content="重新扫描机台健康度" Command="{Binding ScanDiagnosticsCommand}" />
+                        <Button Margin="8,0,0,0" Content="⚡ 一键修复选中问题" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding FixSelectedIssueCommand}" />
+                    </StackPanel>
+                    <DataGrid Style="{StaticResource DarkDataGridStyle}" IsReadOnly="True"
+                              ItemsSource="{Binding DiagnosticIssues}"
+                              SelectedItem="{Binding SelectedIssue}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="级别" Binding="{Binding Severity}" Width="80" />
+                            <DataGridTextColumn Header="分类" Binding="{Binding Category}" Width="90" />
+                            <DataGridTextColumn Header="问题标题" Binding="{Binding Title}" Width="240" />
+                            <DataGridTextColumn Header="建议自动方案" Binding="{Binding SolutionTitle}" Width="220" />
+                            <DataGridTextColumn Header="详细说明" Binding="{Binding Description}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 7: 运行日志 -->
             <TabItem Header="运行日志 (Event Log)">
                 <ListBox ItemsSource="{Binding Logs}"
                          Background="#0D1117"

@@ -2,10 +2,18 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using OpenPnP.Core.Models;
 using OpenPnP.Core.Spi;
+using OpenPnP.Diagnostics;
+using OpenPnP.Importers;
+using OpenPnP.JobEngine.Execution;
+using OpenPnP.JobEngine.Feeders;
+using OpenPnP.JobEngine.Planning;
 using OpenPnP.Motion.Drivers;
 using OpenPnP.Motion.Machine;
 using OpenPnP.Persistence;
+using OpenPnP.Scripting;
+using OpenPnP.Vision.Alignment;
 using OpenPnP.Vision.Cameras;
+using OpenPnP.Wpf.Services;
 using OpenPnP.Wpf.ViewModels;
 using OpenPnP.Wpf.Views;
 
@@ -18,28 +26,64 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        var configStore = new JsonConfigurationStore();
-        var config = await configStore.LoadOrCreateDefaultAsync();
-
-        var services = new ServiceCollection();
-        services.AddSingleton<IConfigurationStore>(configStore);
-        services.AddSingleton(config);
-        services.AddSingleton<IDriver, SimulationDriver>();
-        services.AddSingleton<ICamera>(sp =>
+        try
         {
-            var driver = sp.GetRequiredService<IDriver>();
-            return new SimulatedTopCamera(config.TopCamera, config.DemoBoard, () => driver.CurrentLocation);
-        });
-        services.AddSingleton<IMachine, ReferenceMachine>();
-        services.AddSingleton<MainViewModel>();
-        services.AddSingleton<MainWindow>();
+            var configStore = new JsonConfigurationStore();
+            var config = await configStore.LoadOrCreateDefaultAsync();
 
-        _serviceProvider = services.BuildServiceProvider();
+            // 兼容旧配置：自动补齐新增配置节
+            if (config.Feeders.Count == 0)
+            {
+                config.Feeders = MachineConfiguration.CreateDefault().Feeders;
+            }
+            config.GcodeDriver ??= new GcodeDriverConfig();
+            config.AxisTransform ??= new AxisTransformConfig();
 
-        var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
-        MainWindow = mainWindow;
-        mainWindow.Show();
+            var services = new ServiceCollection();
+            services.AddSingleton<IConfigurationStore>(configStore);
+            services.AddSingleton(config);
+
+            // 可在线热切换驱动 & 相机
+            services.AddSingleton<SwitchableDriver>();
+            services.AddSingleton<IDriver>(sp => sp.GetRequiredService<SwitchableDriver>());
+
+            services.AddSingleton<SwitchableCamera>(sp =>
+            {
+                var driver = sp.GetRequiredService<IDriver>();
+                return new SwitchableCamera(config.TopCamera, config.DemoBoard, () => driver.CurrentLocation);
+            });
+            services.AddSingleton<ICamera>(sp => sp.GetRequiredService<SwitchableCamera>());
+
+            services.AddSingleton<IMachine, ReferenceMachine>();
+
+            // 视觉、供料、排程、作业状态机（带 WPF 异步恢复弹窗）、导入、诊断与 Roslyn 脚本引擎
+            services.AddSingleton<FiducialLocator>();
+            services.AddSingleton<BottomVisionAligner>();
+            services.AddSingleton(sp => new FeederRegistry(config.Feeders));
+            services.AddSingleton<TspJobPlanner>();
+            services.AddSingleton<IJobErrorHandler, WpfJobErrorHandler>();
+            services.AddSingleton<JobExecutionStateMachine>();
+            services.AddSingleton<BoardImportService>();
+            services.AddSingleton<DiagnosticsEngine>();
+            services.AddSingleton<RoslynScriptEngine>();
+
+            services.AddSingleton<MainViewModel>();
+            services.AddSingleton<MainWindow>();
+
+            _serviceProvider = services.BuildServiceProvider();
+
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            MainWindow = mainWindow;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            mainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"OpenPnP.Net 启动失败:\n{ex}", "Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(-1);
+        }
     }
 
     protected override async void OnExit(ExitEventArgs e)

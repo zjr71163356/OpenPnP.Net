@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OpenPnP.Diagnostics</RootNamespace>
+    <AssemblyName>OpenPnP.Diagnostics</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
+    <ProjectReference Include="..\OpenPnP.JobEngine\OpenPnP.JobEngine.csproj" />
+  </ItemGroup>
+</Project>
