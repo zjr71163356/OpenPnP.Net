@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>OpenPnP.Wpf</RootNamespace>
+    <AssemblyName>OpenPnP.Wpf</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OpenPnP.Core\OpenPnP.Core.csproj" />
+    <ProjectReference Include="..\OpenPnP.Motion\OpenPnP.Motion.csproj" />
+    <ProjectReference Include="..\OpenPnP.Vision\OpenPnP.Vision.csproj" />
+    <ProjectReference Include="..\OpenPnP.Persistence\OpenPnP.Persistence.csproj" />
+  </ItemGroup>
+</Project>

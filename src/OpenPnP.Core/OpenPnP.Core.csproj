@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OpenPnP.Core</RootNamespace>
+    <AssemblyName>OpenPnP.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

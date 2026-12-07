@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{71646FC0-23A3-401B-9F19-610BDEF1E6DD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Core", "src\OpenPnP.Core\OpenPnP.Core.csproj", "{600B9C23-E4EE-4C0A-884C-F33FAD3B429C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Motion", "src\OpenPnP.Motion\OpenPnP.Motion.csproj", "{51ED8723-50A4-4CBE-B374-E6F09646A6BD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Vision", "src\OpenPnP.Vision\OpenPnP.Vision.csproj", "{87B8BC54-89D6-468A-8EBD-10AB31FCF140}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Persistence", "src\OpenPnP.Persistence\OpenPnP.Persistence.csproj", "{244B2EC2-4CC2-417A-9A83-7F83FA138DF7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Wpf", "src\OpenPnP.Wpf\OpenPnP.Wpf.csproj", "{3279C632-11F5-4807-82EE-31484B8B406A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{4B8FD1B8-7559-4E13-ADCC-A9E92FFE5DEC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenPnP.Core.Tests", "tests\OpenPnP.Core.Tests\OpenPnP.Core.Tests.csproj", "{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{600B9C23-E4EE-4C0A-884C-F33FAD3B429C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{600B9C23-E4EE-4C0A-884C-F33FAD3B429C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{600B9C23-E4EE-4C0A-884C-F33FAD3B429C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{600B9C23-E4EE-4C0A-884C-F33FAD3B429C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{51ED8723-50A4-4CBE-B374-E6F09646A6BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{51ED8723-50A4-4CBE-B374-E6F09646A6BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{51ED8723-50A4-4CBE-B374-E6F09646A6BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{51ED8723-50A4-4CBE-B374-E6F09646A6BD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{87B8BC54-89D6-468A-8EBD-10AB31FCF140}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{87B8BC54-89D6-468A-8EBD-10AB31FCF140}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{87B8BC54-89D6-468A-8EBD-10AB31FCF140}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{87B8BC54-89D6-468A-8EBD-10AB31FCF140}.Release|Any CPU.Build.0 = Release|Any CPU
+		{244B2EC2-4CC2-417A-9A83-7F83FA138DF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{244B2EC2-4CC2-417A-9A83-7F83FA138DF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{244B2EC2-4CC2-417A-9A83-7F83FA138DF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{244B2EC2-4CC2-417A-9A83-7F83FA138DF7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3279C632-11F5-4807-82EE-31484B8B406A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3279C632-11F5-4807-82EE-31484B8B406A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3279C632-11F5-4807-82EE-31484B8B406A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3279C632-11F5-4807-82EE-31484B8B406A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{600B9C23-E4EE-4C0A-884C-F33FAD3B429C} = {71646FC0-23A3-401B-9F19-610BDEF1E6DD}
+		{51ED8723-50A4-4CBE-B374-E6F09646A6BD} = {71646FC0-23A3-401B-9F19-610BDEF1E6DD}
+		{87B8BC54-89D6-468A-8EBD-10AB31FCF140} = {71646FC0-23A3-401B-9F19-610BDEF1E6DD}
+		{244B2EC2-4CC2-417A-9A83-7F83FA138DF7} = {71646FC0-23A3-401B-9F19-610BDEF1E6DD}
+		{3279C632-11F5-4807-82EE-31484B8B406A} = {71646FC0-23A3-401B-9F19-610BDEF1E6DD}
+		{C5EC37C9-54D4-4B75-98D8-AA9BE8F7A857} = {4B8FD1B8-7559-4E13-ADCC-A9E92FFE5DEC}
+	EndGlobalSection
+EndGlobal
